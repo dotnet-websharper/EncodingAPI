@@ -98,11 +98,8 @@ function get(arr, n){
   checkBounds(arr, n);
   return arr[n];
 }
-function length(arr){
-  return arr.dims===2?Math.imul(arr.length, arr.length?arr[0].length:0):arr.length;
-}
 function checkBounds(arr, n){
-  if(n<0||n>=arr.length)throw new IndexOutOfRangeException("New_1");
+  if(n<0||n>=arr.length)throw new IndexOutOfRangeException(null);
 }
 function set(arr, n, x){
   checkBounds(arr, n);
@@ -228,10 +225,10 @@ function Equals(a, b){
 }
 function arrayEquals(a, b){
   let eq, i;
-  if(length(a)===length(b)){
+  if(a.length===b.length){
     eq=true;
     i=0;
-    while(eq&&i<length(a))
+    while(eq&&i<a.length)
       {
         !Equals(get(a, i), get(b, i))?eq=false:void 0;
         i=i+1|0;
@@ -258,7 +255,7 @@ function hashString(s){
 }
 function hashArray(o){
   let h=-34948909;
-  for(let i=0, _1=length(o)-1|0;i<=_1;i++)h=hashMix(h, Hash(get(o, i)));
+  for(let i=0, _1=o.length-1|0;i<=_1;i++)h=hashMix(h, Hash(get(o, i)));
   return h;
 }
 function hashObject(o){
@@ -313,12 +310,12 @@ function Compare(a, b){
 }
 function compareArrays(a, b){
   let cmp, i;
-  if(length(a)<length(b))return -1;
-  else if(length(a)>length(b))return 1;
+  if(a.length<b.length)return -1;
+  else if(a.length>b.length)return 1;
   else {
     cmp=0;
     i=0;
-    while(cmp===0&&i<length(a))
+    while(cmp===0&&i<a.length)
       {
         cmp=Compare(get(a, i), get(b, i));
         i=i+1|0;
@@ -1084,7 +1081,10 @@ class Dictionary extends Object_1 {
         this.count=this.count+1|0;
         d.push({K:k, V:v});
       }
-      else d[m.$0]={K:k, V:v};
+      else {
+        const i=m.$0;
+        d[i]={K:d[i].K, V:v};
+      }
     }
   }
   TryGetValue(k, res){
@@ -1114,6 +1114,19 @@ class Dictionary extends Object_1 {
     const m=this.data;
     return Get0(Array.prototype.concat.apply([], Array.from(m.values())));
   }
+  add(k, v){
+    const h=this.hash(k);
+    const d=this.data.get(h);
+    if(d==null){
+      this.count=this.count+1|0;
+      this.data.set(h, new Array({K:k, V:v}));
+    }
+    else {
+      exists_1((a) => this.equals.apply(null, [(KeyValue(a))[0], k]), d)?alreadyAdded():void 0;
+      this.count=this.count+1|0;
+      d.push({K:k, V:v});
+    }
+  }
   get Values(){
     return new ValueCollection(this);
   }
@@ -1123,7 +1136,7 @@ class Dictionary extends Object_1 {
     if(d==null)return false;
     else {
       const r=filter((a) =>!this.equals.apply(null, [(KeyValue(a))[0], k]), d);
-      return length(r)<d.length&&(this.count=this.count-1|0,length(r)===0?this.data["delete"](h):this.data.set(h, r),true);
+      return r.length<d.length&&(this.count=this.count-1|0,r.length===0?this.data["delete"](h):this.data.set(h, r),true);
     }
   }
   Item(k){
@@ -1137,16 +1150,12 @@ class Dictionary extends Object_1 {
       return this.equals.apply(null, [a_1[0], k])?Some(a_1[1]):null;
     }, d);
   }
-  constructor(i, _1, _2, _3){
+  constructor(i, init_2, equals, hash){
     if(i=="New"){
-      i="New_6";
-      _1=[];
-      _2=Equals;
-      _3=Hash;
+      init_2=[];
+      equals=Equals;
+      hash=Hash;
     }
-    const init_2=_1;
-    const equals=_2;
-    const hash=_3;
     super();
     this.equals=equals;
     this.hash=hash;
@@ -1157,7 +1166,7 @@ class Dictionary extends Object_1 {
       while(e.MoveNext())
         {
           const x=e.Current;
-          this.set(x.K, x.V);
+          this.add(x.K, x.V);
         }
     }
     finally {
@@ -1222,7 +1231,7 @@ class HashSet extends Object_1 {
     return this.count;
   }
   IntersectWith(xs){
-    const other=new HashSet("New_4", xs, this.equals, this.hash);
+    const other=new HashSet("Init", xs, this.equals, this.hash);
     const m=this.data;
     const all=Array.prototype.concat.apply([], Array.from(m.values()));
     for(let i=0, _1=all.length-1|0;i<=_1;i++){
@@ -1252,30 +1261,22 @@ class HashSet extends Object_1 {
       else i=i+1|0;
     return!c;
   }
-  constructor(i, _1, _2, _3){
+  constructor(i, init_2, equals, hash){
     if(i=="New"){
-      i="New_4";
-      _1=[];
-      _2=Equals;
-      _3=Hash;
+      init_2=[];
+      equals=Equals;
+      hash=Hash;
     }
-    let init_2;
-    if(i=="New_1"){
-      init_2=_1;
-      i="New_4";
-      _1=init_2;
-      _2=Equals;
-      _3=Hash;
+    if(i=="FromEnumerable"){
+      equals=Equals;
+      hash=Hash;
     }
-    const init_3=_1;
-    const equals=_2;
-    const hash=_3;
     super();
     this.equals=equals;
     this.hash=hash;
     this.data=new Map();
     this.count=0;
-    const e=Get(init_3);
+    const e=Get(init_2);
     try {
       while(e.MoveNext())
         this.add(e.Current);
@@ -1389,7 +1390,7 @@ function max(s){
   }
 }
 function seqEmpty(){
-  throw new ArgumentException("New_2", "The input sequence was empty.");
+  throw new ArgumentException("The input sequence was empty.", null, null);
 }
 function forall(p, s){
   return!exists((x) =>!p(x), s);
@@ -1439,7 +1440,7 @@ function tryPick(f, arr){
 function exists_1(f, x){
   let e=false;
   let i=0;
-  const l=length(x);
+  const l=x.length;
   while(!e&&i<l)
     if(f(x[i]))e=true;
     else i=i+1|0;
@@ -1492,13 +1493,13 @@ function ofList(xs){
 }
 function pick(f, arr){
   const m=tryPick(f, arr);
-  if(m==null)throw new KeyNotFoundException("New_1");
+  if(m==null)throw new KeyNotFoundException(null);
   else return m.$0;
 }
 function forall_1(f, x){
   let a=true;
   let i=0;
-  const l=length(x);
+  const l=x.length;
   while(a&&i<l)
     if(f(x[i]))i=i+1|0;
     else a=false;
@@ -1510,7 +1511,7 @@ function create(size, value){
   return r;
 }
 function init_1(size, f){
-  if(size<0)throw new ArgumentException("New_2", "The input must be non-negative.");
+  if(size<0)throw new ArgumentException("The input must be non-negative.", null, null);
   const r=new Array(size);
   for(let i=0, _1=size-1|0;i<=_1;i++)r[i]=f(i);
   return r;
@@ -1519,7 +1520,6 @@ let _c_2=Lazy((_i) => class TemplateInitializer extends Object_1 {
   static {
     _c_2=_i(this);
   }
-  static init;
   id;
   vars;
   static initialized;
@@ -1678,7 +1678,7 @@ function FormatEnum(value, names, isFlags){
   let rest, parts;
   let res=null;
   let i=0;
-  while(res==null&&i<length(names))
+  while(res==null&&i<names.length)
     {
       get(names, i)==value?res=get(names, i+1|0):void 0;
       i=i+2|0;
@@ -1689,11 +1689,7 @@ function FormatEnum(value, names, isFlags){
     const v=Number(value);
     if(v===0)return String(value);
     else {
-      const pairs=(() => {
-        const r=[];
-        for(let i_1=0;i_1<names.length;i_1+=2)r.push([names[i_1], names[i_1+1]]);
-        return r.sort((a, b) => Number(b[0])-Number(a[0]));
-      })();
+      const pairs=flagPairs(names);
       rest=v;
       parts=[];
       for(let i_1=0, _1=pairs.length-1|0;i_1<=_1;i_1++){
@@ -1704,9 +1700,14 @@ function FormatEnum(value, names, isFlags){
           parts=[get(p, 1)].concat(parts);
         }
       }
-      return rest!==0||length(parts)===0?String(value):parts.join(", ");
+      return rest!==0||parts.length===0?String(value):parts.join(", ");
     }
   }
+}
+function flagPairs(names){
+  const r=[];
+  for(let i=0;i<names.length;i+=2)r.push([names[i], names[i+1]]);
+  return r.sort((a, b) => Number(b[0])-Number(a[0]));
 }
 class Exception extends Object_1 { }
 function TreeDoc(Item){
@@ -1803,7 +1804,7 @@ function EnqueueSafe(q, x){
   if(q.length%20===0){
     const qcopy=q.slice(0);
     Clear(q);
-    for(let i=0, _1=length(qcopy)-1|0;i<=_1;i++){
+    for(let i=0, _1=qcopy.length-1|0;i<=_1;i++){
       const o=get(qcopy, i);
       if(typeof o=="object")(((sn) => {
         if(sn.s)q.push(sn);
@@ -1819,7 +1820,7 @@ function MarkForever(sn, v){
   if(m!=null&&m.$==3){
     sn.s=Forever(v);
     const qa=m.$0;
-    for(let i=0, _1=length(qa)-1|0;i<=_1;i++)(get(qa, i))(v);
+    for(let i=0, _1=qa.length-1|0;i<=_1;i++)(get(qa, i))(v);
   }
 }
 function MarkReady(sn, v){
@@ -1827,7 +1828,7 @@ function MarkReady(sn, v){
   if(m!=null&&m.$==3){
     sn.s=Ready(v, m.$1);
     const qa=m.$0;
-    for(let i=0, _1=length(qa)-1|0;i<=_1;i++)(get(qa, i))(v);
+    for(let i=0, _1=qa.length-1|0;i<=_1;i++)(get(qa, i))(v);
   }
 }
 function Map3(fn, sn1, sn2, sn3){
@@ -1860,7 +1861,7 @@ function Sequence(snaps){
   if(snaps_1.length==0)return{s:Forever([])};
   else {
     const res={s:Waiting([], [])};
-    let w=length(snaps_1)-1|0;
+    let w=snaps_1.length-1|0;
     const cont=() => {
       if(w===0){
         const vs=map_1((s) => {
@@ -2021,22 +2022,16 @@ function concat(separator, strings){
   return ofSeq(strings).join(separator);
 }
 function SplitChars(s, sep, opts){
-  return Split(s, new RegExp("["+RegexEscape(sep.join(""))+"]"), opts);
+  return Split(s, new RegExp(sep==null||sep.length==0?"\\s":"["+RegexEscape(sep.join(""))+"]"), opts);
 }
 function StartsWith(t, s){
   return t.substring(0, s.length)==s;
 }
 function Split(s, pat, opts){
-  return(opts&1)!==0?filter((x) => x!=="", (opts&2)!==0?map_1((x) => Trim(x), SplitWith(s, pat)):SplitWith(s, pat)):(opts&2)!==0?map_1((x) => Trim(x), SplitWith(s, pat)):SplitWith(s, pat);
+  return(opts&1)!==0?filter((x) => x!=="", (opts&2)!==0?map_1((x) => x.trim(), s.split(pat)):s.split(pat)):(opts&2)!==0?map_1((x) => x.trim(), s.split(pat)):s.split(pat);
 }
 function RegexEscape(s){
   return s.replace(new RegExp("[-\\/\\\\^$*+?.()|[\\]{}]", "g"), "\\$&");
-}
-function SplitWith(str, pat){
-  return str.split(pat);
-}
-function Trim(s){
-  return s.replace(new RegExp("^\\s+"), "").replace(new RegExp("\\s+$"), "");
 }
 function forall_2(f, s){
   return forall(f, protect(s));
@@ -2044,8 +2039,11 @@ function forall_2(f, s){
 function protect(s){
   return s==null?"":s;
 }
+function alreadyAdded(){
+  throw new ArgumentException("An item with the same key has already been added.", null, null);
+}
 function notPresent(){
-  throw new KeyNotFoundException("New_1");
+  throw new KeyNotFoundException(null);
 }
 function Get(x){
   return x instanceof Array?ArrayEnumerator(x):Equals(typeof x, "string")?StringEnumerator(x):x.GetEnumerator();
@@ -2053,7 +2051,7 @@ function Get(x){
 function ArrayEnumerator(s){
   return new T(0, null, (e) => {
     const i=e.s;
-    return i<length(s)&&(e.c=get(s, i),e.s=i+1|0,true);
+    return i<s.length&&(e.c=get(s, i),e.s=i+1|0,true);
   }, void 0);
 }
 function StringEnumerator(s){
@@ -2095,6 +2093,10 @@ function CreateUnchecked(y, mo, d, h, m, s, ms){
   const d_1=new Date(y, mo-1, d, h, m, s, ms);
   if(y<99)d_1.setFullYear(y);
   return d_1.getTime();
+}
+function TryParseTo(s, res){
+  const m=TryParse_1(s);
+  return m!=null&&m.$==1?(res.set(m.$0),true):(res.set(CreateUnchecked(1, 1, 1, 0, 0, 0, 0)),false);
 }
 function TryParse_1(s){
   const d=Date.parse(s);
@@ -2154,29 +2156,15 @@ function CreateRunState(parent, doc){
   return New_1(get_Empty_1(), CreateElemNode(parent, EmptyAttr(), doc));
 }
 function PerformAnimatedUpdate(childrenOnly, st, doc){
-  if(get_UseAnimations()){
-    const f=() => {
-      const cur=FindAll(doc);
-      const change=ComputeChangeAnim(st, cur);
-      const enter=ComputeEnterAnim(st, cur);
-      const x=Play(Append(change, ComputeExitAnim(st, cur)));
-      const f_1=() => {
-        const x_1=SyncElemNodesNextFrame(childrenOnly, st);
-        const f_2=() => {
-          const x_2=Play(enter);
-          const f_3=() => {
-            st.PreviousNodes=cur;
-            return Return(void 0);
-          };
-          return Bind(x_2, (_1, _2) =>(f_3(_1))(_2));
-        };
-        return Bind(x_1, (_1, _2) =>(f_2(_1))(_2));
-      };
-      return Bind(x, (_1, _2) =>(f_1(_1))(_2));
-    };
-    return Delay((_1, _2) =>(f(_1))(_2));
-  }
-  else return SyncElemNodesNextFrame(childrenOnly, st);
+  return get_UseAnimations()?Delay(() => {
+    const cur=FindAll(doc);
+    const change=ComputeChangeAnim(st, cur);
+    const enter=ComputeEnterAnim(st, cur);
+    return Bind(Play(Append(change, ComputeExitAnim(st, cur))), () => Bind(SyncElemNodesNextFrame(childrenOnly, st), () => Bind(Play(enter), () => {
+      st.PreviousNodes=cur;
+      return Return(void 0);
+    })));
+  }):SyncElemNodesNextFrame(childrenOnly, st);
 }
 function PerformSyncUpdate(childrenOnly, st, doc){
   const cur=FindAll(doc);
@@ -2645,18 +2633,18 @@ function RemoveNode(parent, el){
   if(el.parentNode===parent)parent.removeChild(el);
 }
 function insufficientArg(){
-  throw new ArgumentException("New_2", "The input sequence has an insufficient number of elements.");
+  throw new ArgumentException("The input sequence has an insufficient number of elements.", null, null);
 }
 function nonNegative(){
-  throw new ArgumentException("New_2", "The input must be non-negative.");
+  throw new ArgumentException("The input must be non-negative.", null, null);
 }
 function insufficient(){
-  throw new InvalidOperationException("New_2", "The input sequence has an insufficient number of elements.");
+  throw new InvalidOperationException("The input sequence has an insufficient number of elements.", null);
 }
 function arrContains(item, arr){
   let c=true;
   let i=0;
-  const l=length(arr);
+  const l=arr.length;
   while(c&&i<l)
     if(Equals(arr[i], item))c=false;
     else i=i+1|0;
@@ -2676,15 +2664,10 @@ function get_UseAnimations(){
   return UseAnimations();
 }
 function Play(anim){
-  const f=() => {
-    const x=Run(() => { }, Actions(anim));
-    const f_1=() => {
-      Finalize(anim);
-      return Return(void 0);
-    };
-    return Bind(x, (_1, _2) =>(f_1(_1))(_2));
-  };
-  return Delay((_1, _2) =>(f(_1))(_2));
+  return Delay(() => Bind(Run(() => { }, Actions(anim)), () => {
+    Finalize(anim);
+    return Return(void 0);
+  }));
 }
 function Append(a, a_1){
   return Anim(Append_1(a.$0, a_1.$0));
@@ -2726,14 +2709,10 @@ function BatchUpdatesEnabled(){
 function StartProcessor(procAsync){
   let st=0;
   function work(){
-    const f=() => {
-      const f_1=() => {
-        const m=st;
-        return m===1?(st=0,Zero()):m===2?(st=1,work()):Zero();
-      };
-      return Bind(procAsync, (_1, _2) =>(f_1(_1))(_2));
-    };
-    return Delay((_1, _2) =>(f(_1))(_2));
+    return Delay(() => Bind(procAsync, () => {
+      const m=st;
+      return m===1?(st=0,Zero()):m===2?(st=1,work()):Zero();
+    }));
   }
   return() => {
     const m=st;
@@ -2758,7 +2737,7 @@ function Obsolete(sn){
   const m=sn.s;
   if(!(m==null||(m!=null&&m.$==2?(_1=m.$1,false):m!=null&&m.$==3?(_1=m.$1,false):true))){
     sn.s=null;
-    for(let i=0, _2=length(_1)-1|0;i<=_2;i++){
+    for(let i=0, _2=_1.length-1|0;i<=_2;i++){
       const o=get(_1, i);
       if(typeof o=="object")(((sn_1) => {
         Obsolete(sn_1);
@@ -2768,13 +2747,8 @@ function Obsolete(sn){
   }
 }
 class IndexOutOfRangeException extends Error {
-  constructor(i, _1){
-    if(i=="New_1"){
-      i="New";
-      _1="Index was outside the bounds of the array.";
-    }
-    const message=_1;
-    super(message);
+  constructor(message){
+    super(message==null?"Index was outside the bounds of the array.":message);
   }
 }
 function Insert(elem, tree){
@@ -3008,7 +2982,7 @@ class FSharpList {
   $1;
 }
 function TreeReduce(defaultValue, reduction, array){
-  const l=length(array);
+  const l=array.length;
   function loop(off){
     return(len) => {
       switch(len<=0?0:len===1?off>=0&&off<l?1:2:2){
@@ -3025,7 +2999,7 @@ function TreeReduce(defaultValue, reduction, array){
   return(loop(0))(l);
 }
 function MapTreeReduce(mapping, defaultValue, reduction, array){
-  const l=length(array);
+  const l=array.length;
   function loop(off){
     return(len) => {
       switch(len<=0?0:len===1?off>=0&&off<l?1:2:2){
@@ -3092,17 +3066,9 @@ class ValueCollection extends Object_1 {
 }
 class ArgumentException extends Error {
   paramName;
-  constructor(i, _1, _2){
-    let message;
-    if(i=="New_2"){
-      message=_1;
-      i="New";
-      _1=message;
-      _2=null;
-    }
-    const message_1=_1;
-    const paramName=_2;
-    super(paramName==null?message_1:message_1+" (Parameter '"+paramName+"')");
+  constructor(message, paramName, innerExn){
+    super((message==null?"Value does not fall within the expected range.":message)+(paramName==null?"":" (Parameter '"+paramName+"')"));
+    this.inner=innerExn;
     this.paramName=paramName;
   }
 }
@@ -3155,7 +3121,7 @@ function FindAll(doc){
     return recF(1, el);
   }
   loop(doc);
-  return NodeSet(new HashSet("New_1", q));
+  return NodeSet(new HashSet("FromEnumerable", q));
 }
 function NodeSet(Item){
   return{$:0, $0:Item};
@@ -3175,7 +3141,7 @@ function Intersect(a, a_1){
 function Delay(mk){
   return(c) => {
     try {
-      mk(void 0, c);
+      (mk())(c);
     }
     catch(e){
       c.k(No(e));
@@ -3189,7 +3155,7 @@ function Bind(r, f){
         const x=a.$0;
         scheduler().Fork(() => {
           try {
-            f(x, c);
+            (f(x))(c);
           }
           catch(e){
             c.k(No(e));
@@ -3260,7 +3226,7 @@ function FromContinuations(subscribe){
   };
 }
 function cancel(c){
-  c.k(Cc(new OperationCanceledException("New_1", c.ct)));
+  c.k(Cc(new OperationCanceledException(null, null, c.ct)));
 }
 function UseAnimations(){
   return _c_7.UseAnimations;
@@ -3275,7 +3241,7 @@ function Finalize(a){
 }
 function ConcatActions(xs){
   const xs_1=ofSeqNonCopying(xs);
-  const m=length(xs_1);
+  const m=xs_1.length;
   if(m===0)return Const_1(void 0);
   else if(m===1)return get(xs_1, 0);
   else {
@@ -3322,17 +3288,8 @@ let _c_5=Lazy((_i) => class $StartupCode_Abbrev {
   }
 });
 class InvalidOperationException extends Error {
-  constructor(i, _1, _2){
-    let message;
-    if(i=="New_2"){
-      message=_1;
-      i="New";
-      _1=message;
-      _2=null;
-    }
-    const message_1=_1;
-    const innerExn=_2;
-    super(message_1);
+  constructor(message, innerExn){
+    super(message==null?"Operation is not valid due to the current state of the object.":message);
     this.inner=innerExn;
   }
 }
@@ -3409,7 +3366,7 @@ function tail(l){
   return l.$==1?l.$1:listEmpty();
 }
 function listEmpty(){
-  throw new ArgumentException("New_2", "The input list was empty.");
+  throw new ArgumentException("The input list was empty.", null, null);
 }
 class DynamicAttrNode extends Object_1 {
   push;
@@ -3446,13 +3403,8 @@ class DynamicAttrNode extends Object_1 {
   }
 }
 class KeyNotFoundException extends Error {
-  constructor(i, _1){
-    if(i=="New_1"){
-      i="New";
-      _1="The given key was not present in the dictionary.";
-    }
-    const message=_1;
-    super(message);
+  constructor(message){
+    super(message==null?"The given key was not present in the dictionary.":message);
   }
 }
 let _c_8=Lazy((_i) => class Client {
@@ -3520,13 +3472,14 @@ let _c_8=Lazy((_i) => class Client {
       el.value=(new Date(i)).toLocaleString();
     };
     this.DateTimeGetUnchecked=(el) => {
-      let o, m;
+      let o;
       const s_8=el.value;
       if(isBlank(s_8))return Some(CreateUnchecked(1, 1, 1, 0, 0, 0, 0));
       else {
         o=0;
-        const m_1=TryParse_1(s_8);
-        m=[m_1!=null&&m_1.$==1&&(o=m_1.$0,true), o];
+        const m=[TryParseTo(s_8, {get:() => o, set:(v) => {
+          o=v;
+        }}), o];
         return m[0]?Some(m[1]):null;
       }
     };
@@ -3685,10 +3638,10 @@ function New_3(IsCancellationRequested, Registrations){
   return{c:IsCancellationRequested, r:Registrations};
 }
 function Filter_1(ok, set_1){
-  return new HashSet("New_1", filter(ok, ToArray_2(set_1)));
+  return new HashSet("FromEnumerable", filter(ok, ToArray_2(set_1)));
 }
 function Except_1(excluded, included){
-  const set_1=new HashSet("New_1", ToArray_2(included));
+  const set_1=new HashSet("FromEnumerable", ToArray_2(included));
   set_1.ExceptWith(ToArray_2(excluded));
   return set_1;
 }
@@ -3698,15 +3651,15 @@ function ToArray_2(set_1){
   return arr;
 }
 function Intersect_1(a, b){
-  const set_1=new HashSet("New_1", ToArray_2(a));
+  const set_1=new HashSet("FromEnumerable", ToArray_2(a));
   set_1.IntersectWith(ToArray_2(b));
   return set_1;
 }
 function Clear(a){
-  a.splice(0, length(a));
+  a.splice(0, a.length);
 }
 function Dequeue(queue){
-  if(length(queue)===0)throw new InvalidOperationException("New_2", "Queue empty.");
+  if(queue.length===0)throw new InvalidOperationException("Queue empty.", null);
   return queue.shift();
 }
 function ApplyValue(get_1, set_1, var_1){
@@ -3833,7 +3786,6 @@ class CheckedInput {
   $1;
 }
 class CancellationTokenSource extends Object_1 {
-  init;
   c;
   pending;
   r;
@@ -3842,7 +3794,6 @@ class CancellationTokenSource extends Object_1 {
     this.c=false;
     this.pending=null;
     this.r=[];
-    this.init=1;
   }
 }
 function Children(elem, delims){
@@ -3918,21 +3869,10 @@ function TryParse_2(s, min, max_1, r){
 }
 class OperationCanceledException extends Error {
   ct;
-  constructor(i, _1, _2, _3){
-    let ct;
-    if(i=="New_1"){
-      ct=_1;
-      i="New";
-      _1="The operation was canceled.";
-      _2=null;
-      _3=ct;
-    }
-    const message=_1;
-    const inner=_2;
-    const ct_1=_3;
-    super(message);
+  constructor(message, inner, ct){
+    super(message==null?"The operation was canceled.":message);
     this.inner=inner;
-    this.ct=ct_1;
+    this.ct=ct;
   }
 }
 function Create(f){
